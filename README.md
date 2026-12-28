@@ -1,7 +1,24 @@
 # 🌈 LifePlanner
 
-A playful, all-in-one life dashboard — tasks, habits, health, money, family, books and moods.
+A playful, all-in-one life dashboard for the whole household — tasks, habits, health, money, family, books and moods.
 **100% static.** No server, no database, no build step. Your data lives only in your browser.
+
+## What's inside
+
+- **7 sections:** Today · Plans · Health · Money · Family · Library · Journal
+- **🏋️‍♀️ Workout studio:** exercise library, buildable routines, and a live follow-along player
+  with an animated exercise buddy, rest phases, skip/pause — plus streaks 🔥 and weekly stats.
+- **🌱 Daily habits** with streak flames, **🫧 box-breathing calm corner**,
+  **🍿 shared movie-night watchlist** with ratings & a "pick for us" dice,
+  a daily sunshine quote, and a year-progress bar.
+- **Full editing everywhere:** `+ Add` buttons, hover `✎` to edit, `×` to delete (with **Undo**!).
+  Add your own goals, trips, jars, expenses, birthdays, chores, plants, books, workouts, habits,
+  movies and time blocks. Double-click names to rename. Drag timeline blocks to move them,
+  drag their right edge to resize.
+- **Multiple profiles:** click the avatar (top of the sidebar) to add people — everyone gets their
+  **own** tasks, health, money, books and moods, plus their own accent color.
+  The **Family tab is shared** household space: birthdays, chore wheel and plants. 🏡
+- Light/dark mode, confetti, gentle optional sounds, works offline.
 
 ## Files to upload (just these three)
 
@@ -30,7 +47,6 @@ To update the app later: repo → **Add file → Upload files** → replace the 
 ## Good to know
 
 - **Your data is saved automatically** in the browser (localStorage) on the device you use.
-- It does **not sync** between phone and laptop. To move data: **Settings → Export backup**, then **Import backup** on the other device.
+- It does **not sync** between phone and laptop. To move data: **Settings → Export backup**, then **Import backup** on the other device. Backups include *all* profiles + the shared Family data.
 - Clearing your browser's site data erases the app's data — export a backup now and then.
-- First load shows realistic sample data. **Settings → “Start empty”** gives you a clean slate; **“Reset sample data”** brings the demo back.
-- Works offline after the first visit (the fancy font falls back to a system font when offline).
+- First load shows realistic sample data. **Settings → “Start empty”** clears the current profile; **“Reset sample data”** brings the demo back. Older v1 backups import and upgrade automatically.
