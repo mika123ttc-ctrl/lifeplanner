@@ -112,6 +112,19 @@ function sampleState(){
       { id: uid(), text:'Call Dad about birthday plans', done:true, star:false },
       { id: uid(), text:'Prep tomorrow\u2019s presentation', done:false, star:false },
     ],
+    habits: [
+      { id:uid(), name:'Drink water', doneDate:TK },
+      { id:uid(), name:'Read for 20 minutes', doneDate:'' },
+      { id:uid(), name:'Stretch', doneDate:'' },
+    ],
+    routines: [],
+    exercises: [],
+    workoutLogs: [],
+    movies: [
+      { id:uid(), title:'The Grand Budapest Hotel', watched:false },
+      { id:uid(), title:'Spirited Away', watched:false },
+      { id:uid(), title:'Knives Out', watched:false },
+    ],
     timeline: [
       { id: uid(), label:'Deep work', start:540,  dur:120, color:0 },
       { id: uid(), label:'Lunch + walk', start:750, dur:45, color:2 },
@@ -204,7 +217,7 @@ function emptyState(){
   return {
     version:1,
     settings:{ ...s.settings, name:'Friend', lastTab:'today', skyPreview:'auto' },
-    history:{}, tasks:[], timeline:[], goals:[], trips:[],
+    history:{}, tasks:[], timeline:[], goals:[], trips:[], habits:[], routines:[], exercises:[], workoutLogs:[], movies:[],
     jars:[{ id:uid(), name:'My first jar 🫙', target:50000, saved:0 }],
     spending:[], birthdays:[], chores:s.chores, lastChore:null, plants:[],
     books:[], currentBookId:null, garden:[], totalFocus:0,
@@ -219,6 +232,17 @@ try {
   if (raw) { const p = JSON.parse(raw); state = (p && p.version === 1 && p.settings && p.history) ? p : null; }
 } catch (e) { state = null; }
 if (!state) { state = sampleState(); firstRun = true; }
+function normalizeState(data){
+  data.habits = Array.isArray(data.habits) ? data.habits : [];
+  data.routines = Array.isArray(data.routines) ? data.routines : [];
+  data.exercises = Array.isArray(data.exercises) ? data.exercises : [];
+  data.workoutLogs = Array.isArray(data.workoutLogs) ? data.workoutLogs : [];
+  data.movies = Array.isArray(data.movies) ? data.movies : [];
+  data.movies = data.movies.map(m => typeof m === 'string' ? { id:uid(), title:m, watched:false } : m);
+  data.chores = Array.isArray(data.chores) ? data.chores : [];
+  return data;
+}
+state = normalizeState(state);
 
 let TK = todayKey();
 let saveTimer = null;
@@ -244,6 +268,150 @@ function toast(msg){
   box.appendChild(t);
   while (box.children.length > 3) box.firstChild.remove();
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 320); }, 2600);
+}
+
+let editorContext = null;
+function openEditor(kind, id, title, fields){
+  editorContext = { kind, id: id || null };
+  $('#editTitle').textContent = title;
+  $('#editDeleteBtn').hidden = !id || kind === 'workout-log';
+  $('#editFields').innerHTML = fields.map(f => {
+    const value = esc(f.value ?? '');
+    const field = f.type === 'textarea'
+      ? '<textarea data-editor-field="' + f.key + '" rows="4"' + (f.required ? ' required' : '') + '>' + value + '</textarea>'
+      : '<input type="' + (f.type || 'text') + '" data-editor-field="' + f.key + '" value="' + value + '"' +
+        (f.required ? ' required' : '') + (f.min !== undefined ? ' min="' + f.min + '"' : '') +
+        (f.max !== undefined ? ' max="' + f.max + '"' : '') + '>';
+    return '<label>' + esc(f.label) + field + '</label>';
+  }).join('');
+  $('#editModal').hidden = false;
+  const first = $('#editFields').querySelector('input,textarea');
+  if (first) first.focus();
+}
+function editorFields(kind, item){
+  const f = (key, label, type, value, options = {}) => ({ key, label, type, value, ...options });
+  if (kind === 'habit') return [f('name','Habit','text',item?.name || '',{required:true})];
+  if (kind === 'goal') return [
+    f('title','Goal','text',item?.title || '',{required:true}),
+    f('color','Mountain flag color','color',item?.color || '#ff8fab')
+  ];
+  if (kind === 'trip') return [
+    f('dest','Destination','text',item?.dest || '',{required:true}),
+    f('emoji','Emoji','text',item?.emoji || '✈️'),
+    f('dates','Dates label','text',item?.dates || ''),
+    f('start','Start date','date',item?.start || TK,{required:true}),
+    f('packing','Packing list (one item per line)','textarea',(item?.packing || []).map(p => p.text).join('\n'))
+  ];
+  if (kind === 'birthday') return [
+    f('name','Name','text',item?.name || '',{required:true}),
+    f('month','Month (1–12)','number',item?.month || 1,{min:1,max:12,required:true}),
+    f('day','Day (1–31)','number',item?.day || 1,{min:1,max:31,required:true}),
+    f('emoji','Emoji','text',item?.emoji || '🎂')
+  ];
+  if (kind === 'plant') return [
+    f('name','Plant name','text',item?.name || '',{required:true}),
+    f('species','Species','text',item?.species || ''),
+    f('every','Water every (days)','number',item?.every || 7,{min:1,max:365,required:true})
+  ];
+  if (kind === 'book') return [
+    f('title','Title','text',item?.title || '',{required:true}),
+    f('author','Author','text',item?.author || ''),
+    f('pages','Total pages','number',item?.pages || 1,{min:1,max:100000,required:true})
+  ];
+  if (kind === 'routine') return [
+    f('name','Routine name','text',item?.name || '',{required:true}),
+    f('moves','Exercises (one per line)','textarea',(item?.moves || []).join('\n'),{required:true})
+  ];
+  if (kind === 'exercise') return [
+    f('name','Exercise','text',item?.name || '',{required:true}),
+    f('minutes','Minutes','number',item?.minutes || 5,{min:1,max:240,required:true})
+  ];
+  if (kind === 'movie') return [f('title','Movie title','text',item?.title || '',{required:true})];
+  if (kind === 'workout-log') return [
+    f('minutes','Minutes','number',20,{min:1,max:600,required:true}),
+    f('note','Workout notes','text','')
+  ];
+  return [];
+}
+function openEntityEditor(kind, id, title){
+  const collections = { habit:'habits', goal:'goals', trip:'trips', birthday:'birthdays', plant:'plants', book:'books', routine:'routines', exercise:'exercises', movie:'movies' };
+  const collection = collections[kind];
+  const item = id && collection
+    ? state[collection].find(x => x.id === id)
+    : null;
+  if (id && !item) return;
+  openEditor(kind, id, title, editorFields(kind, item));
+}
+function closeEditor(){ editorContext = null; $('#editModal').hidden = true; }
+function saveEditor(){
+  if (!editorContext) return;
+  const inputs = $$('#editFields [data-editor-field]');
+  const invalid = inputs.find(input => !input.checkValidity());
+  if (invalid) { invalid.reportValidity(); return; }
+  const fields = Object.fromEntries(inputs.map(input => [input.dataset.editorField, input.value.trim()]));
+  const { kind, id } = editorContext;
+  const byId = (list, key = id) => list.find(x => x.id === key);
+  if (kind === 'habit') {
+    const item = id ? byId(state.habits) : { id:uid(), doneDate:'' };
+    item.name = fields.name;
+    if (!id) state.habits.push(item);
+  } else if (kind === 'goal') {
+    const item = id ? byId(state.goals) : { id:uid(), subtasks:[] };
+    item.title = fields.title; item.color = fields.color;
+    if (!id) state.goals.push(item);
+    selectedGoalId = item.id;
+  } else if (kind === 'trip') {
+    const item = id ? byId(state.trips) : { id:uid(), bg:['#ffe0b5','#ffadad'], packing:[] };
+    item.dest = fields.dest; item.emoji = fields.emoji || '✈️'; item.dates = fields.dates;
+    item.start = fields.start;
+    item.packing = fields.packing.split(/\r?\n/).map(x => x.trim()).filter(Boolean).map(text => {
+      const old = item.packing.find(p => p.text === text);
+      return old || { id:uid(), text, packed:false };
+    });
+    if (!id) state.trips.push(item);
+  } else if (kind === 'birthday') {
+    const item = id ? byId(state.birthdays) : { id:uid() };
+    item.name = fields.name; item.month = +fields.month; item.day = +fields.day; item.emoji = fields.emoji || '🎂';
+    if (!id) state.birthdays.push(item);
+  } else if (kind === 'plant') {
+    const item = id ? byId(state.plants) : { id:uid(), last:TK, hue:130, leaves:4 };
+    item.name = fields.name; item.species = fields.species; item.every = +fields.every;
+    if (!id) state.plants.push(item);
+  } else if (kind === 'book') {
+    const item = id ? byId(state.books) : { id:uid(), read:0, status:'want', color:WHEEL_COLORS[Math.floor(Math.random()*WHEEL_COLORS.length)], h:170 };
+    item.title = fields.title; item.author = fields.author; item.pages = +fields.pages;
+    item.read = Math.min(item.read, item.pages);
+    if (item.read >= item.pages) item.status = 'finished';
+    else if (item.status === 'finished') item.status = item.read ? 'reading' : 'want';
+    if (!id) state.books.push(item);
+    selectedBookId = item.id;
+  } else if (kind === 'routine') {
+    const item = id ? byId(state.routines) : { id:uid() };
+    item.name = fields.name; item.moves = fields.moves.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    if (!id) state.routines.push(item);
+  } else if (kind === 'exercise') {
+    const item = id ? byId(state.exercises) : { id:uid() };
+    item.name = fields.name; item.minutes = +fields.minutes;
+    if (!id) state.exercises.push(item);
+  } else if (kind === 'movie') {
+    if (id) state.movies[state.movies.findIndex(x => x.id === id)] = { ...byId(state.movies), title:fields.title };
+    else state.movies.push({ id:uid(), title:fields.title, watched:false });
+  } else if (kind === 'workout-log') {
+    state.workoutLogs.push({ id:uid(), date:TK, minutes:+fields.minutes, note:fields.note });
+  }
+  save(); closeEditor(); renderAll();
+}
+function deleteEditorItem(){
+  if (!editorContext?.id) return;
+  const { kind, id } = editorContext;
+  const collections = { habit:'habits', goal:'goals', trip:'trips', birthday:'birthdays', plant:'plants', book:'books', routine:'routines', exercise:'exercises', movie:'movies' };
+  const collection = collections[kind];
+  if (!collection) return;
+  state[collection] = state[collection].filter(x => x.id !== id);
+  if (kind === 'goal' && selectedGoalId === id) selectedGoalId = null;
+  if (kind === 'book' && state.currentBookId === id) state.currentBookId = null;
+  if (kind === 'book' && selectedBookId === id) selectedBookId = null;
+  save(); closeEditor(); renderAll();
 }
 
 function confetti(n = 26){
@@ -381,7 +549,9 @@ function renderSky(){
   const greet = h < 5 ? 'Night owl mode' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 22 ? 'Good evening' : 'Burning the midnight oil';
   const emoji = h < 5 ? '🌙' : h < 12 ? '☀️' : h < 17 ? '🌤️' : h < 22 ? '🌇' : '✨';
   $('#greeting').textContent = greet + ', ' + (state.settings.name || 'friend') + ' ' + emoji;
+  $('#profileName').textContent = state.settings.name || 'Friend';
   $('#skyDate').textContent = now.toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric' });
+  if ($('#skyQuote') && !$('#skyQuote').textContent) $('#skyQuote').textContent = 'Small steps still move you forward.';
 
   const done = state.tasks.filter(t => t.done).length, total = state.tasks.length;
   const C = 213.6;
@@ -524,6 +694,114 @@ function renderTimer(){
   $$('#timerCard .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === timer.mode));
   $('#focusCount').textContent = '🌼 ' + (D().focus || 0) + ' focus session' + ((D().focus || 0) === 1 ? '' : 's') + ' today · ' + state.totalFocus + ' all-time';
 }
+function renderHabits(){
+  const row = $('#habitRow');
+  row.innerHTML = state.habits.map(h => {
+    const done = h.doneDate === TK;
+    return '<div class="habit-item' + (done ? ' done' : '') + '">' +
+      '<button class="habit-toggle" data-action="habit-toggle" data-id="' + h.id + '">' + (done ? '✓' : '○') + ' ' + esc(h.name) + '</button>' +
+      '<button class="iconbtn" data-action="habit-edit" data-id="' + h.id + '" aria-label="Edit habit">✎</button></div>';
+  }).join('') || '<div class="empty-msg">Add a habit to start a gentle streak 🌱</div>';
+  const done = state.habits.filter(h => h.doneDate === TK).length;
+  $('#habitsTodayPill').textContent = done + ' / ' + state.habits.length + ' today';
+}
+function renderWorkout(){
+  const todayLogs = state.workoutLogs.filter(x => x.date === TK);
+  const weekStart = addDays(fromKey(TK), -6);
+  const weekLogs = state.workoutLogs.filter(x => fromKey(x.date) >= weekStart && fromKey(x.date) <= fromKey(TK));
+  $('#workoutStats').innerHTML = [
+    ['💪', 'Sessions today', todayLogs.length],
+    ['⏱️', 'Minutes today', todayLogs.reduce((s,x) => s + x.minutes,0)],
+    ['📅', 'Sessions this week', weekLogs.length]
+  ].map(x => '<div class="sum-card"><span class="sum-emoji">' + x[0] + '</span><small>' + x[1] + '</small><b>' + x[2] + '</b></div>').join('');
+  $('#workoutWeek').innerHTML = weekLogs.slice(-5).reverse().map(x =>
+    '<div class="workout-log"><span>' + esc(x.note || 'Workout') + '</span><b>' + x.minutes + ' min</b></div>'
+  ).join('') || '<div class="empty-msg">Log a workout to see your activity here.</div>';
+  $('#routineRow').innerHTML = state.routines.map(r =>
+    '<div class="routine-card"><b>' + esc(r.name) + '</b><small>' + r.moves.length + ' move' + (r.moves.length === 1 ? '' : 's') + '</small>' +
+    '<div class="btn-row"><button class="btn primary small" data-action="routine-play" data-id="' + r.id + '">▶ Play</button>' +
+    '<button class="iconbtn" data-action="routine-edit" data-id="' + r.id + '" aria-label="Edit routine">✎</button></div></div>'
+  ).join('') || '<div class="empty-msg">Add a routine to start a guided session.</div>';
+  $('#exerciseRow').innerHTML = state.exercises.map(x =>
+    '<div class="exercise-card"><span>' + esc(x.name) + '</span><small>' + x.minutes + ' min</small>' +
+    '<button class="iconbtn" data-action="exercise-edit" data-id="' + x.id + '" aria-label="Edit exercise">✎</button></div>'
+  ).join('') || '<div class="empty-msg">Your exercise library is ready for its first move.</div>';
+}
+function renderMovies(){
+  $('#movieRow').innerHTML = state.movies.map(m => {
+    const item = typeof m === 'string' ? { id:m, title:m, watched:false } : m;
+    return '<div class="movie-card' + (item.watched ? ' watched' : '') + '">' +
+      '<label><input type="checkbox" data-action="movie-toggle" data-id="' + item.id + '"' + (item.watched ? ' checked' : '') + '> ' + esc(item.title) + '</label>' +
+      '<button class="iconbtn" data-action="movie-edit" data-id="' + item.id + '" aria-label="Edit movie">✎</button></div>';
+  }).join('') || '<div class="empty-msg">Add a movie to your family watch list 🍿</div>';
+}
+function renderChoreChips(){
+  $('#choreChips').innerHTML = state.chores.map((name, index) =>
+    '<button class="chore-chip" data-action="chore-delete" data-index="' + index + '">' + esc(name) + ' <span aria-hidden="true">×</span></button>'
+  ).join('') || '<div class="empty-msg">Add chores to fill the wheel.</div>';
+}
+let workoutSession = null;
+function renderWorkoutStep(){
+  if (!workoutSession) return;
+  const s = workoutSession;
+  $('#wpTitle').textContent = s.name;
+  $('#wpEmoji').textContent = s.running ? '💪' : '⏸️';
+  $('#wpPhase').textContent = s.running ? 'Move!' : 'Paused';
+  $('#wpName').textContent = s.moves[s.index] || s.name;
+  $('#wpTime').textContent = Math.ceil(s.remaining);
+  $('#wpBar').style.width = ((30 - s.remaining) / 30 * 100) + '%';
+  $('#wpNext').textContent = s.index + 1 < s.moves.length ? 'Next: ' + s.moves[s.index + 1] : 'Last move';
+  $('#wpDots').textContent = s.moves.map((_, i) => i <= s.index ? '●' : '○').join(' ');
+  $('#wpPauseBtn').textContent = s.running ? '⏸ Pause' : '▶ Resume';
+}
+function startRoutine(id){
+  const routine = state.routines.find(x => x.id === id);
+  if (!routine) return;
+  workoutSession = { id, name:routine.name, moves:routine.moves.length ? routine.moves : [routine.name], index:0, remaining:30, running:true, started:Date.now(), resumedAt:Date.now(), elapsedMs:0 };
+  $('#workoutModal').hidden = false;
+  renderWorkoutStep();
+}
+function advanceWorkout(){
+  if (!workoutSession) return;
+  if (workoutSession.index + 1 < workoutSession.moves.length) {
+    workoutSession.index++; workoutSession.remaining = 30; renderWorkoutStep();
+  } else finishWorkout(true);
+}
+function tickWorkoutPlayer(){
+  if (!workoutSession?.running) return;
+  workoutSession.remaining -= .25;
+  if (workoutSession.remaining <= 0) advanceWorkout();
+  else renderWorkoutStep();
+}
+function finishWorkout(completed){
+  if (!workoutSession) return;
+  const session = workoutSession;
+  const elapsedMs = session.elapsedMs + (session.running ? Date.now() - session.resumedAt : 0);
+  const elapsed = Math.floor(elapsedMs / 1000);
+  workoutSession = null;
+  $('#workoutModal').hidden = true;
+  if (completed || elapsed >= 5) {
+    state.workoutLogs.push({ id:uid(), date:TK, minutes:Math.max(1,Math.ceil(elapsed/60)), note:session.name });
+    save(); renderWorkout();
+  }
+}
+const CALM_PHASES = ['Breathe in','Hold','Breathe out','Hold'];
+let calmTimer = null, calmPhaseIndex = 0;
+function toggleCalm(){
+  const button = $('#calmBtn'), phase = $('#calmPhase'), circle = $('#calmCircle');
+  if (calmTimer) {
+    clearInterval(calmTimer); calmTimer = null;
+    button.textContent = '🫧 Start breathing'; phase.textContent = 'ready?'; circle.classList.remove('breathing');
+    return;
+  }
+  calmPhaseIndex = 0; button.textContent = '⏹ Stop breathing'; circle.classList.add('breathing');
+  phase.textContent = CALM_PHASES[calmPhaseIndex];
+  calmTimer = setInterval(() => {
+    calmPhaseIndex = (calmPhaseIndex + 1) % CALM_PHASES.length;
+    phase.textContent = CALM_PHASES[calmPhaseIndex];
+    if (calmPhaseIndex === 0) $('#calmRounds').textContent = (parseInt($('#calmRounds').textContent,10) || 0) + 1 + ' rounds today';
+  }, 4000);
+}
 function timerSetMode(mode){
   timer.mode = mode; timer.dur = mode === 'focus' ? 1500 : 300;
   timer.remaining = timer.dur; timer.running = false;
@@ -561,10 +839,12 @@ function renderGoals(){
     $('#subtaskList').innerHTML = '<div class="empty-msg">Reset sample data in Settings to see the mountain in action ⛰️</div>';
     $('#goalPct').textContent = '—'; $('#goalProgBar').style.width = '0%';
     $('#flagLayer').innerHTML = ''; $('#goalCountPill').textContent = '0 goals';
+    $('#goalEditBtn').hidden = true;
     return;
   }
   if (!selectedGoalId || !state.goals.find(g => g.id === selectedGoalId)) selectedGoalId = state.goals[0].id;
   const g = state.goals.find(x => x.id === selectedGoalId);
+  $('#goalEditBtn').hidden = false;
   $('#goalCountPill').textContent = state.goals.length + ' goals';
   $('#goalChips').innerHTML = state.goals.map(x =>
     '<button class="goal-chip' + (x.id === selectedGoalId ? ' active' : '') + '" data-action="goal-select" data-id="' + x.id + '">' + esc(x.title) + ' · ' + goalPct(x) + '%</button>'
@@ -618,6 +898,7 @@ function renderTrips(){
       '</div>' +
       '<div class="trip-back">' +
         '<div class="trip-back-head"><h3>🧳 Pack for ' + esc(t.dest) + '</h3>' +
+        '<button class="iconbtn" data-action="trip-edit" data-id="' + t.id + '" aria-label="Edit trip">✎</button>' +
         '<button class="iconbtn" data-action="trip-unflip" data-id="' + t.id + '" aria-label="Flip back">↩</button></div>' +
         '<ul class="pack-list">' + t.packing.map(p =>
           '<li><label class="pack-item' + (p.packed ? ' packed' : '') + '">' +
@@ -887,7 +1168,7 @@ function renderBirthdays(){
   $('#bdayRow').innerHTML = list.map((b, i) =>
     '<div class="bday-card" data-tip="' + (b.days === 0 ? 'It\u2019s TODAY! Call them! 🎉' : b.days + ' days to go — plan something nice') + '">' +
     cakeSVG(i * 13 + 5) +
-    '<div class="bday-name">' + b.emoji + ' ' + esc(b.name) + '</div>' +
+    '<div class="bday-name">' + b.emoji + ' ' + esc(b.name) + ' <button class="iconbtn" data-action="birthday-edit" data-id="' + b.id + '" aria-label="Edit birthday">✎</button></div>' +
     '<div class="bday-date">' + MONTHS[b.month - 1] + ' ' + b.day + '</div>' +
     '<span class="bday-days' + (b.days === 0 ? ' today' : b.days <= 7 ? ' soon' : '') + '">' +
     (b.days === 0 ? 'TODAY! 🎉' : 'in ' + b.days + ' day' + (b.days === 1 ? '' : 's')) + '</span></div>'
@@ -984,7 +1265,7 @@ function renderPlants(){
     const status = due <= 0 ? (due === 0 ? 'Thirsty today! 💧' : 'Thirsty! ' + (-due) + 'd overdue 😢') : 'Water in ' + due + ' day' + (due === 1 ? '' : 's');
     return '<div class="plant-card' + (due <= 0 ? ' thirsty' : '') + '" data-action="plant-water" data-id="' + p.id + '" role="button" tabindex="0">' +
       plantSVG(p) +
-      '<div class="plant-name">' + esc(p.name) + '</div>' +
+      '<div class="plant-name">' + esc(p.name) + ' <button class="iconbtn" data-action="plant-edit" data-id="' + p.id + '" aria-label="Edit plant">✎</button></div>' +
       '<div class="plant-status">' + status + '</div>' +
       '<div class="plant-status" style="opacity:.7">' + esc(p.species) + ' · every ' + p.every + 'd</div></div>';
   }).join('') || '<div class="empty-msg">No plants yet — sample data has some leafy friends 🪴</div>';
@@ -1047,6 +1328,7 @@ function renderBookDetail(){
   box.innerHTML = '<div class="detail-card">' +
     '<div class="detail-head"><div><h3>' + esc(b.title) + '</h3>' +
     '<div class="current-author">by ' + esc(b.author) + ' · ' + b.pages + ' pages</div></div>' + statusChip(b.status) + '</div>' +
+    '<button class="iconbtn" data-action="book-edit" data-id="' + b.id + '" aria-label="Edit book">✎</button>' +
     '<div class="book-prog"><i style="width:' + pct + '%"></i></div>' +
     '<div class="book-meta" data-bookmeta="' + b.id + '">' + b.read + ' / ' + b.pages + ' pages · ' + pct + '%</div>' +
     '<div class="detail-controls">' +
@@ -1212,7 +1494,7 @@ function importData(file){
     try {
       const p = JSON.parse(reader.result);
       if (!p || p.version !== 1 || !p.settings || !p.history || !Array.isArray(p.tasks)) throw new Error('bad file');
-      state = p;
+      state = normalizeState(p);
       store.set(LS_KEY, JSON.stringify(state));
       TK = todayKey();
       selectedGoalId = null; selectedBookId = null; wheelAngle = 0;
@@ -1228,11 +1510,11 @@ function importData(file){
 
 /* ---------------- render everything ---------------- */
 function renderAll(){
-  renderSky(); renderQuick(); renderTimeline(); renderTasks(); renderTimer();
+  renderSky(); renderQuick(); renderTimeline(); renderTasks(); renderTimer(); renderHabits(); renderWorkout();
   renderGoals(); renderTrips();
   renderWater(); renderSteps(); renderSleep();
   renderMoney(); renderJars();
-  renderBirthdays(); renderWheel(); renderPlants();
+  renderBirthdays(); renderWheel(); renderChoreChips(); renderPlants(); renderMovies();
   renderCurrent(); renderShelf(); renderHeatmap();
   renderMoodGrid(); renderGarden();
 }
@@ -1297,6 +1579,76 @@ document.addEventListener('click', e => {
 
     case 'goal-select':
       selectedGoalId = el.dataset.id; renderGoals(); break;
+    case 'goal-add': openEntityEditor('goal', null, 'Add a goal'); break;
+    case 'goal-edit': openEntityEditor('goal', selectedGoalId, 'Edit goal'); break;
+    case 'habit-add': openEntityEditor('habit', null, 'Add a habit'); break;
+    case 'habit-edit': openEntityEditor('habit', el.dataset.id, 'Edit habit'); break;
+    case 'habit-toggle': {
+      const habit = state.habits.find(x => x.id === el.dataset.id);
+      if (habit) { habit.doneDate = habit.doneDate === TK ? '' : TK; save(); renderHabits(); }
+      break;
+    }
+    case 'trip-add': openEntityEditor('trip', null, 'Plan a trip'); break;
+    case 'trip-edit': openEntityEditor('trip', el.dataset.id, 'Edit trip'); break;
+    case 'birthday-add': case 'bday-add': openEntityEditor('birthday', null, 'Add a birthday'); break;
+    case 'birthday-edit': openEntityEditor('birthday', el.dataset.id, 'Edit birthday'); break;
+    case 'plant-add': openEntityEditor('plant', null, 'Add a plant'); break;
+    case 'plant-edit': openEntityEditor('plant', el.dataset.id, 'Edit plant'); break;
+    case 'book-add': openEntityEditor('book', null, 'Add a book'); break;
+    case 'book-edit': openEntityEditor('book', el.dataset.id, 'Edit book'); break;
+    case 'routine-add': openEntityEditor('routine', null, 'Add a routine'); break;
+    case 'routine-edit': openEntityEditor('routine', el.dataset.id, 'Edit routine'); break;
+    case 'routine-play': startRoutine(el.dataset.id); break;
+    case 'exercise-add': openEntityEditor('exercise', null, 'Add an exercise'); break;
+    case 'exercise-edit': openEntityEditor('exercise', el.dataset.id, 'Edit exercise'); break;
+    case 'workout-quicklog': openEditor('workout-log', null, 'Log a workout', editorFields('workout-log')); break;
+    case 'movie-add': openEntityEditor('movie', null, 'Add a movie'); break;
+    case 'movie-edit': openEntityEditor('movie', el.dataset.id, 'Edit movie'); break;
+    case 'movie-toggle': {
+      const movie = state.movies.find(x => x.id === el.dataset.id);
+      if (movie) { movie.watched = el.checked; save(); renderMovies(); }
+      break;
+    }
+    case 'movie-pick': {
+      const unwatched = state.movies.filter(x => !x.watched);
+      const pick = unwatched[Math.floor(Math.random() * unwatched.length)];
+      toast(pick ? '🍿 Tonight: ' + pick.title : 'Add an unwatched movie first 🍿');
+      break;
+    }
+    case 'chore-delete':
+      state.chores.splice(+el.dataset.index, 1); save(); renderWheel(); renderChoreChips(); break;
+    case 'edit-save': saveEditor(); break;
+    case 'edit-delete':
+      if (confirm('Delete this item? This cannot be undone.')) deleteEditorItem();
+      break;
+    case 'edit-close': closeEditor(); break;
+    case 'profiles-open':
+      $('#profileNameInput').value = state.settings.name || '';
+      $('#profileList').innerHTML = '<div class="profile-item">Current profile: <b>' + esc(state.settings.name || 'Friend') + '</b></div>';
+      $('#profileModal').hidden = false; break;
+    case 'profiles-close': $('#profileModal').hidden = true; break;
+    case 'quote-shuffle': {
+      const quotes = ['Small steps still move you forward.','Make room for what matters.','Progress is a practice, not a finish line.','You are allowed to begin again.'];
+      const current = $('#skyQuote').textContent;
+      const choices = quotes.filter(q => q !== current);
+      $('#skyQuote').textContent = choices[Math.floor(Math.random() * choices.length)];
+      break;
+    }
+    case 'calm-toggle': toggleCalm(); break;
+    case 'wp-pause':
+      if (workoutSession) {
+        if (workoutSession.running) {
+          workoutSession.elapsedMs += Date.now() - workoutSession.resumedAt;
+          workoutSession.running = false;
+        } else {
+          workoutSession.resumedAt = Date.now();
+          workoutSession.running = true;
+        }
+        renderWorkoutStep();
+      }
+      break;
+    case 'wp-skip': advanceWorkout(); break;
+    case 'wp-end': finishWorkout(false); break;
 
     case 'trip-flip': {
       const card = el.closest('.trip-card');
@@ -1498,6 +1850,23 @@ document.addEventListener('submit', e => {
     $('#expAmt').value = ''; $('#expNote').value = '';
     save(); renderMoney();
     toast('Logged ' + inr(amt) + ' · ' + $('#expCat').value + ' 💸');
+  } else if (id === 'subtaskForm') {
+    const goal = state.goals.find(x => x.id === selectedGoalId);
+    const input = $('#subtaskInput'), text = input.value.trim();
+    if (!goal || !text) return;
+    goal.subtasks.push({ id:uid(), text, done:false });
+    input.value = ''; save(); renderGoals();
+  } else if (id === 'choreForm') {
+    const input = $('#choreInput'), text = input.value.trim();
+    if (!text) return;
+    if (!state.chores.some(x => x.toLowerCase() === text.toLowerCase())) state.chores.push(text);
+    input.value = ''; save(); renderWheel(); renderChoreChips();
+  } else if (id === 'profileForm') {
+    const name = $('#profileNameInput').value.trim();
+    if (!name) { $('#profileNameInput').focus(); return; }
+    state.settings.name = name;
+    save(); $('#profileModal').hidden = true; renderSky();
+    toast('Profile name saved');
   }
 });
 
@@ -1517,7 +1886,7 @@ function init(){
   renderAll();
   initTimelineDrag();
   nav(state.settings.lastTab || 'today');
-  setInterval(timerTick, 250);
+  setInterval(() => { timerTick(); tickWorkoutPlayer(); }, 250);
   setInterval(() => { checkRollover(); renderSky(); }, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkRollover(); renderSky(); timerTick(); } });
   if (firstRun) {

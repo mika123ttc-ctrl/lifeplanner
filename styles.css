@@ -281,6 +281,48 @@ textarea{resize:vertical}
 @keyframes itemIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .task-item.done{opacity:.55}
 .task-item.done .task-text{text-decoration:line-through}
+.habit-row,.routine-row,.exercise-row,.movie-row{display:flex;gap:10px;flex-wrap:wrap}
+.habit-item,.routine-card,.exercise-card,.movie-card,.workout-log{
+  display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:13px;
+  background:var(--card-soft);font-weight:800;
+}
+.habit-item{justify-content:space-between;min-width:190px}
+.habit-toggle{font-weight:800;text-align:left}
+.habit-item.done .habit-toggle{text-decoration:line-through;opacity:.65}
+.routine-card{flex-direction:column;align-items:flex-start;min-width:160px}
+.routine-card small,.exercise-card small{color:var(--muted);font-weight:700}
+.exercise-card{min-width:150px}
+.exercise-card span,.movie-card label,.workout-log span{flex:1}
+.movie-card{justify-content:space-between;min-width:210px}
+.movie-card input{accent-color:var(--green)}
+.movie-card.watched{opacity:.6}
+.movie-card.watched label{text-decoration:line-through}
+.workout-week{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.workout-log{font-size:.82rem}
+.chore-chips{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}
+.chore-chip{border-radius:999px;background:var(--accent-soft);padding:6px 11px;font-weight:800}
+.chore-chip span{margin-left:4px}
+.edit-fields{display:flex;flex-direction:column;gap:11px;margin-bottom:14px}
+.edit-fields label{display:flex;flex-direction:column;gap:5px;font-weight:800;font-size:.84rem;color:var(--muted)}
+.edit-fields input,.edit-fields textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card-soft);color:var(--ink);font:inherit}
+.edit-fields input[type="color"]{height:42px;padding:4px}
+.edit-fields input:focus,.edit-fields textarea:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+.profile-item{padding:10px 12px;border-radius:12px;background:var(--accent-soft)}
+.calm-stage{display:flex;justify-content:center;padding:12px}
+.calm-circle{
+  width:150px;height:150px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:var(--accent2-soft);color:var(--ink);font-weight:900;transition:transform 4s ease-in-out,background 4s ease-in-out;
+}
+.calm-circle.breathing{transform:scale(1.16);background:var(--green-soft)}
+.workout-player{text-align:center}
+.wp-stage{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px;background:var(--card-soft);border-radius:16px}
+.wp-emoji{font-size:2rem}
+.wp-phase{font-weight:900;color:var(--accent)}
+.wp-name{margin:12px 0 2px;font-weight:800}
+.wp-time{font-size:2.5rem;font-weight:900}
+.wp-bar{height:8px;background:var(--ring-track);border-radius:99px;overflow:hidden}
+.wp-bar i{display:block;height:100%;width:0;background:var(--green);transition:width .2s linear}
+.wp-next,.wp-dots{margin-top:8px;color:var(--muted);font-weight:800}
 .task-check{position:relative;width:24px;height:24px;flex-shrink:0;cursor:pointer}
 .task-check input{position:absolute;opacity:0;inset:0;cursor:pointer;width:100%;height:100%}
 .task-check i{
