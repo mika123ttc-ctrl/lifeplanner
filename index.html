@@ -541,7 +541,7 @@
         <label class="check-label"><input type="checkbox" id="setSounds" data-change="set-sounds"> Gentle sounds (wheel ticks & timer chime)</label>
       </div>
       <h3 class="mini-h">Your data</h3>
-      <p class="hint">Everything is saved automatically in this browser (localStorage) and never leaves your device. Each profile has its own data; the Family tab (birthdays, chores, plants) is shared by the household. Export a backup now and then!</p>
+      <p class="hint">Everything is saved automatically in this browser (localStorage) and never leaves your device. Family items are shared in this browser. Export a backup now and then!</p>
       <div class="btn-row wrap">
         <button class="btn primary" data-action="export">⬇️ Export backup</button>
         <button class="btn" data-action="import">⬆️ Import backup</button>
@@ -560,14 +560,11 @@
     <div class="modal-head"><h2>👥 Who's planning?</h2><button class="iconbtn" data-action="profiles-close" aria-label="Close">✕</button></div>
     <div class="modal-body">
       <div class="profile-list" id="profileList"></div>
-      <p class="hint">Everyone gets their own tasks, health, money, books & moods — and their own color. The Family tab is shared. 🏡</p>
-      <h3 class="mini-h">New profile</h3>
+      <p class="hint">Your profile name appears in the dashboard greeting. Family items stay in this browser. 🏡</p>
+      <h3 class="mini-h">Change profile name</h3>
       <form id="profileForm" class="profile-form">
         <input type="text" id="profileNameInput" placeholder="Name (e.g. Dad)" maxlength="16" autocomplete="off">
-        <div class="pick-row" id="profileEmojiRow"></div>
-        <div class="pick-row" id="profileColorRow"></div>
-        <label class="check-label"><input type="checkbox" id="profileSample"> Start with sample data (unchecked = fresh & empty)</label>
-        <button class="btn primary" type="submit">+ Create profile</button>
+        <button class="btn primary" type="submit">Save name</button>
       </form>
     </div>
   </div>
