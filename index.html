@@ -96,6 +96,7 @@
           <div class="sky-text">
             <h1 id="greeting">Good morning, Maya ☀️</h1>
             <p id="skyDate" class="sky-date">Sunday, December 20</p>
+            <p class="sky-quote"><span id="skyQuote"></span> <button class="quote-shuffle" data-action="quote-shuffle" aria-label="Another quote">🔄</button></p>
             <div class="sky-preview" role="group" aria-label="Sky preview">
               <button class="skypill active" data-action="sky-preview" data-mode="auto">Auto</button>
               <button class="skypill" data-action="sky-preview" data-mode="dawn">🌅</button>
@@ -139,6 +140,14 @@
           <div class="quick-bar"><i id="qBudgetBar"></i></div>
           <p class="quick-sub" id="qBudgetSub">of daily budget</p>
         </div>
+      </div>
+
+      <div class="card" id="habitsCard">
+        <div class="card-head"><h2>🌱 Daily habits</h2>
+          <div class="head-btns"><span class="pill" id="habitsTodayPill"></span><button class="btn small" data-action="habit-add">+ Habit</button></div>
+        </div>
+        <p class="hint">Tap to check off · keep the streak flames alive 🔥 · ✎ to edit</p>
+        <div class="habit-row" id="habitRow"></div>
       </div>
 
       <div class="card" id="timelineCard">
@@ -316,6 +325,30 @@
           <div class="bars" id="stepsChart"></div>
         </div>
 
+        <div class="card s8" id="workoutCard">
+          <div class="card-head"><h2>🏋️‍♀️ Workout studio</h2>
+            <div class="head-btns">
+              <button class="btn small" data-action="workout-quicklog">+ Quick log</button>
+              <button class="btn small" data-action="routine-add">+ Routine</button>
+              <button class="btn small" data-action="exercise-add">+ Exercise</button>
+            </div>
+          </div>
+          <div class="sum-grid" id="workoutStats"></div>
+          <div class="workout-week" id="workoutWeek"></div>
+          <h3 class="mini-h">Routines — press play ▶</h3>
+          <div class="routine-row" id="routineRow"></div>
+          <h3 class="mini-h">Exercise library</h3>
+          <div class="exercise-row" id="exerciseRow"></div>
+        </div>
+
+        <div class="card s4" id="calmCard">
+          <div class="card-head"><h2>🫧 Calm corner</h2></div>
+          <p class="hint">Box breathing · 4 in · 4 hold · 4 out · 4 hold. Follow the bubble.</p>
+          <div class="calm-stage"><div class="calm-circle" id="calmCircle"><span id="calmPhase">ready?</span></div></div>
+          <div class="btn-row" style="justify-content:center"><button class="btn primary" data-action="calm-toggle" id="calmBtn">🫧 Start breathing</button></div>
+          <p class="hint center" id="calmRounds">0 rounds today</p>
+        </div>
+
         <div class="card s12" id="sleepCard">
           <div class="card-head"><h2>😴 Sleep tracker</h2><span class="pill" id="sleepLastNight"></span></div>
           <div class="sleep-flex">
@@ -415,6 +448,15 @@
           <p class="hint">Tap a thirsty pot — they'll thank you.</p>
           <div class="plant-row" id="plantRow"></div>
         </div>
+        <div class="card s12" id="moviesCard">
+          <div class="card-head"><h2>🍿 Movie night</h2>
+            <div class="head-btns"><span class="pill">shared pick list 🏡</span>
+              <button class="btn" data-action="movie-pick">🎲 Pick for us</button>
+              <button class="btn small" data-action="movie-add">+ Movie</button>
+            </div>
+          </div>
+          <div class="movie-row" id="movieRow"></div>
+        </div>
       </div>
     </section>
 
@@ -459,6 +501,7 @@
           </div>
         </div>
         <p class="hint">Click any day to log a mood + note · hover to peek · your whole year at a glance.</p>
+        <div class="year-row"><div class="year-bar"><i id="yearFill"></i></div><span id="yearText" class="busy-text"></span></div>
         <div class="mood-today" id="moodTodayRow"></div>
         <div class="mood-grid-scroll"><div class="mood-grid" id="moodGrid"></div></div>
       </div>
@@ -560,6 +603,24 @@
         <button class="btn primary" data-action="mood-save">Save day</button>
         <button class="btn ghost" data-action="mood-clear">Clear entry</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ WORKOUT PLAYER ============ -->
+<div class="modal-backdrop" id="workoutModal" hidden>
+  <div class="modal small workout-player" role="dialog" aria-modal="true" aria-label="Workout player">
+    <div class="modal-head"><h2 id="wpTitle">Workout</h2><button class="iconbtn" data-action="wp-end" aria-label="End workout">✕</button></div>
+    <div class="wp-stage"><div class="wp-emoji" id="wpEmoji">⭐</div><div class="wp-phase" id="wpPhase">Move!</div></div>
+    <div class="wp-name" id="wpName"></div>
+    <div class="wp-time" id="wpTime">30</div>
+    <div class="wp-bar"><i id="wpBar"></i></div>
+    <div class="wp-next" id="wpNext"></div>
+    <div class="wp-dots" id="wpDots"></div>
+    <div class="btn-row" style="justify-content:center">
+      <button class="btn primary" data-action="wp-pause" id="wpPauseBtn">⏸ Pause</button>
+      <button class="btn" data-action="wp-skip">⏭ Skip</button>
+      <button class="btn danger" data-action="wp-end">End</button>
     </div>
   </div>
 </div>
