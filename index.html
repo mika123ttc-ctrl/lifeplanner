@@ -1,11 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LifePlanner — your cozy life dashboard</title>
-<meta name="description" content="A playful all-in-one life dashboard: tasks, health, money, family, books and moods. 100% private, lives in your browser.">
+<meta name="description" content="A playful all-in-one life dashboard for the whole household: tasks, health, money, family, books and moods. 100% private, lives in your browser.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌈</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,6 +18,11 @@
   <!-- ============ SIDEBAR ============ -->
   <aside class="sidebar" id="sidebar">
     <div class="logo"><span class="logo-emoji">🌈</span><span class="logo-text">LifePlanner</span></div>
+    <button class="profile-btn" id="profileBtn" data-action="profiles-open" aria-label="Switch profile">
+      <span class="profile-avatar" id="profileAvatar">🦊</span>
+      <span class="profile-name" id="profileName">Maya</span>
+      <span class="profile-caret">▾</span>
+    </button>
     <nav class="nav" aria-label="Sections">
       <button class="nav-btn active" data-action="nav" data-tab="today">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/></svg>
@@ -67,6 +71,7 @@
     <header class="mobile-top">
       <div class="logo"><span class="logo-emoji">🌈</span><span class="logo-text">LifePlanner</span></div>
       <div class="mobile-top-btns">
+        <button class="iconbtn" id="profileAvatarMobile" data-action="profiles-open" aria-label="Switch profile">🦊</button>
         <button class="iconbtn" data-action="theme" aria-label="Toggle theme"><span id="themeEmojiMobile">🌙</span></button>
         <button class="iconbtn" data-action="settings-open" aria-label="Settings">⚙️</button>
       </div>
@@ -141,7 +146,7 @@
           <h2>🗓️ Day timeline</h2>
           <button class="btn small" data-action="block-add">+ Block</button>
         </div>
-        <p class="hint">Drag blocks to reschedule · double-click a name to rename · snap = 15 min</p>
+        <p class="hint">Drag blocks to reschedule · drag the right edge to resize · double-click to rename or edit times</p>
         <div class="timeline-scroll">
           <div class="timeline-wrap">
             <div class="timeline-ruler" id="timelineRuler"></div>
@@ -190,7 +195,9 @@
     <!-- ================= PLANS ================= -->
     <section class="tab" id="tab-plans">
       <div class="card" id="mountainCard">
-        <div class="card-head"><h2>⛰️ Climb your goals</h2><span class="pill" id="goalCountPill"></span></div>
+        <div class="card-head"><h2>⛰️ Climb your goals</h2>
+          <div class="head-btns"><span class="pill" id="goalCountPill"></span><button class="btn small" data-action="goal-add">+ Goal</button></div>
+        </div>
         <p class="hint">Pick a goal — every checked sub-task moves your climber up the mountain.</p>
         <div class="mountain-flex">
           <div class="mountain-scene">
@@ -211,16 +218,27 @@
           <div class="goal-side">
             <div class="goal-chips" id="goalChips"></div>
             <div class="goal-panel" id="goalPanel">
-              <div class="goal-panel-head"><h3 id="goalTitle">Pick a goal</h3><span class="pill" id="goalPct">0%</span></div>
+              <div class="goal-panel-head"><h3 id="goalTitle">Pick a goal</h3>
+                <div class="head-btns">
+                  <button class="edit-btn show" id="goalEditBtn" data-action="goal-edit" aria-label="Edit goal">✎</button>
+                  <span class="pill" id="goalPct">0%</span>
+                </div>
+              </div>
               <div class="task-prog"><i id="goalProgBar"></i></div>
               <ul class="task-list" id="subtaskList"></ul>
+              <form class="inline-add" id="subtaskForm">
+                <input type="text" id="subtaskInput" placeholder="Add a step… (Enter)" maxlength="80" autocomplete="off">
+                <button class="btn small" type="submit">+</button>
+              </form>
             </div>
           </div>
         </div>
       </div>
 
       <div class="card" id="tripsCard">
-        <div class="card-head"><h2>✈️ Flip-a-trip</h2><span class="pill">tap a postcard to pack</span></div>
+        <div class="card-head"><h2>✈️ Flip-a-trip</h2>
+          <div class="head-btns"><span class="pill">tap a postcard to pack</span><button class="btn small" data-action="trip-add">+ Trip</button></div>
+        </div>
         <div class="trip-row" id="tripRow"></div>
       </div>
     </section>
@@ -353,6 +371,8 @@
             <button class="btn primary" type="submit">Add</button>
           </form>
           <p class="hint" id="expToday"></p>
+          <h3 class="mini-h">Recent expenses</h3>
+          <ul class="expense-list" id="expenseList"></ul>
         </div>
         <div class="card s12" id="jarsCard">
           <div class="card-head"><h2>🫙 Fill-the-jar savings</h2><span class="pill">tap to drop coins in</span></div>
@@ -361,15 +381,17 @@
       </div>
     </section>
 
-    <!-- ================= FAMILY ================= -->
+    <!-- ================= FAMILY (shared household) ================= -->
     <section class="tab" id="tab-family">
       <div class="card" id="bdayCard">
-        <div class="card-head"><h2>🎂 Birthdays ahead</h2><span class="pill">hover a cake to light the candles ✨</span></div>
+        <div class="card-head"><h2>🎂 Birthdays ahead</h2>
+          <div class="head-btns"><span class="pill">hover a cake to light the candles ✨</span><button class="btn small" data-action="bday-add">+ Birthday</button></div>
+        </div>
         <div class="bday-row" id="bdayRow"></div>
       </div>
       <div class="grid">
         <div class="card s6" id="wheelCard">
-          <div class="card-head"><h2>🎡 Chore wheel</h2></div>
+          <div class="card-head"><h2>🎡 Chore wheel</h2><span class="pill">shared by everyone 🏡</span></div>
           <p class="hint">Spin to see whose turn it is to… well, which chore is yours.</p>
           <div class="wheel-wrap">
             <div class="wheel-pointer"></div>
@@ -379,9 +401,17 @@
             <button class="btn primary big" data-action="chore-spin" id="spinBtn">🎲 Spin the wheel</button>
             <p class="wheel-result" id="wheelResult">Give it a spin!</p>
           </div>
+          <h3 class="mini-h">Wheel chores</h3>
+          <div class="chore-chips" id="choreChips"></div>
+          <form class="inline-add" id="choreForm">
+            <input type="text" id="choreInput" placeholder="Add a chore… (Enter)" maxlength="18" autocomplete="off">
+            <button class="btn small" type="submit">+</button>
+          </form>
         </div>
         <div class="card s6" id="plantsCard">
-          <div class="card-head"><h2>🪴 Water the plants</h2></div>
+          <div class="card-head"><h2>🪴 Water the plants</h2>
+            <div class="head-btns"><span class="pill">shared 🏡</span><button class="btn small" data-action="plant-add">+ Plant</button></div>
+          </div>
           <p class="hint">Tap a thirsty pot — they'll thank you.</p>
           <div class="plant-row" id="plantRow"></div>
         </div>
@@ -396,7 +426,9 @@
           <div id="currentBook"></div>
         </div>
         <div class="card s7" id="shelfCard">
-          <div class="card-head"><h2>📚 Bookshelf</h2><span class="pill">click a spine</span></div>
+          <div class="card-head"><h2>📚 Bookshelf</h2>
+            <div class="head-btns"><span class="pill">click a spine</span><button class="btn small" data-action="book-add">+ Book</button></div>
+          </div>
           <div class="shelf">
             <div class="shelf-row" id="shelfRow"></div>
             <div class="shelf-board"></div>
@@ -458,7 +490,7 @@
     <div class="modal-head"><h2>⚙️ Settings</h2><button class="iconbtn" data-action="settings-close" aria-label="Close">✕</button></div>
     <div class="modal-body">
       <div class="set-grid">
-        <label>Your name<input type="text" id="setName" data-change="set-name" maxlength="24"></label>
+        <label>Your name (this profile)<input type="text" id="setName" data-change="set-name" maxlength="16"></label>
         <label>Daily step goal<input type="number" id="setStepGoal" data-change="set-stepGoal" min="1000" max="50000" step="500"></label>
         <label>Water goal (glasses)<input type="number" id="setWaterGoal" data-change="set-waterGoal" min="1" max="16"></label>
         <label>Daily budget (₹)<input type="number" id="setDailyBudget" data-change="set-dailyBudget" min="0" max="100000"></label>
@@ -466,7 +498,7 @@
         <label class="check-label"><input type="checkbox" id="setSounds" data-change="set-sounds"> Gentle sounds (wheel ticks & timer chime)</label>
       </div>
       <h3 class="mini-h">Your data</h3>
-      <p class="hint">Everything is saved automatically in this browser (localStorage). It never leaves your device. Clearing browser data erases it — export a backup now and then!</p>
+      <p class="hint">Everything is saved automatically in this browser (localStorage) and never leaves your device. Each profile has its own data; the Family tab (birthdays, chores, plants) is shared by the household. Export a backup now and then!</p>
       <div class="btn-row wrap">
         <button class="btn primary" data-action="export">⬇️ Export backup</button>
         <button class="btn" data-action="import">⬆️ Import backup</button>
@@ -474,7 +506,40 @@
         <button class="btn danger" data-action="clear-all">🗑️ Start empty</button>
       </div>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
-      <p class="hint version">LifePlanner v1 · made with 💛 · works fully offline</p>
+      <p class="hint version">LifePlanner v2 · profiles + full editing · made with 💛 · works fully offline</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PROFILES MODAL ============ -->
+<div class="modal-backdrop" id="profileModal" hidden>
+  <div class="modal small" role="dialog" aria-modal="true" aria-label="Profiles">
+    <div class="modal-head"><h2>👥 Who's planning?</h2><button class="iconbtn" data-action="profiles-close" aria-label="Close">✕</button></div>
+    <div class="modal-body">
+      <div class="profile-list" id="profileList"></div>
+      <p class="hint">Everyone gets their own tasks, health, money, books & moods — and their own color. The Family tab is shared. 🏡</p>
+      <h3 class="mini-h">New profile</h3>
+      <form id="profileForm" class="profile-form">
+        <input type="text" id="profileNameInput" placeholder="Name (e.g. Dad)" maxlength="16" autocomplete="off">
+        <div class="pick-row" id="profileEmojiRow"></div>
+        <div class="pick-row" id="profileColorRow"></div>
+        <label class="check-label"><input type="checkbox" id="profileSample"> Start with sample data (unchecked = fresh & empty)</label>
+        <button class="btn primary" type="submit">+ Create profile</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ============ GENERIC EDITOR MODAL ============ -->
+<div class="modal-backdrop" id="editModal" hidden>
+  <div class="modal small" role="dialog" aria-modal="true" aria-label="Edit">
+    <div class="modal-head"><h2 id="editTitle">Edit</h2><button class="iconbtn" data-action="edit-close" aria-label="Close">✕</button></div>
+    <div class="modal-body">
+      <div class="edit-fields" id="editFields"></div>
+      <div class="btn-row">
+        <button class="btn primary" data-action="edit-save" id="editSaveBtn">💾 Save</button>
+        <button class="btn danger" data-action="edit-delete" id="editDeleteBtn" hidden>🗑 Delete</button>
+      </div>
     </div>
   </div>
 </div>
